@@ -86,6 +86,10 @@ export const en = {
 	'settings.model.maxOutputTokens.name': 'Maximum output tokens',
 	'settings.model.maxOutputTokens.desc':
 		'Safety limit for truncation handling. Reaching this limit is treated as a degraded result, not a normal stop.',
+	'settings.model.tokenLimitParameter.name': 'Output token limit parameter',
+	'settings.model.tokenLimitParameter.desc':
+		'Auto uses max_completion_tokens for the OpenAI API, GPT-5 and later, and o-series models. Other requests use max_tokens.',
+	'settings.model.tokenLimitParameter.auto': 'Auto',
 	'settings.model.timeout.name': 'Request timeout (ms)',
 	'settings.model.timeout.desc': 'Abort and back off when a prediction takes too long.',
 	'settings.model.contextWindow.name': 'Context window (tokens)',

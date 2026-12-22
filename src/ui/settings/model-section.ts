@@ -1,5 +1,6 @@
 import { Notice, Setting } from 'obsidian';
 import { t } from '../../i18n';
+import { normalizeTokenLimitParameter, TOKEN_LIMIT_PARAMETERS } from '../../settings/schema';
 import type { SettingsSectionContext } from './host';
 import { addNote, addNumber, addSlider, addText, applyPatch, errorMessage } from './shared';
 
@@ -86,6 +87,17 @@ export function renderModelSection(ctx: SettingsSectionContext): void {
 		step: 1,
 		onChange: (value) => applyPatch(ctx, { provider: { maxOutputTokens: value } }),
 	});
+
+	new Setting(generation)
+		.setName(t('settings.model.tokenLimitParameter.name'))
+		.setDesc(t('settings.model.tokenLimitParameter.desc'))
+		.addDropdown((dropdown) => {
+			dropdown.addOption('auto', t('settings.model.tokenLimitParameter.auto'));
+			for (const param of TOKEN_LIMIT_PARAMETERS) dropdown.addOption(param, param);
+			dropdown.setValue(provider.tokenLimitParameter).onChange((value) => applyPatch(ctx, {
+				provider: { tokenLimitParameter: normalizeTokenLimitParameter(value) },
+			}));
+		});
 
 	addNumber(generation, {
 		name: 'settings.model.timeout.name',

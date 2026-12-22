@@ -244,6 +244,30 @@ describe('OpenAICompatibleAdapter', () => {
 		});
 	});
 
+	it.each([
+		['https://api.openai.com/v1/', 'gpt-6-luna', undefined, 'max_completion_tokens'],
+		['https://api.openai.com/v1', 'custom-model', 'auto', 'max_completion_tokens'],
+		['https://proxy.test/v1', 'gpt-6-luna', 'auto', 'max_completion_tokens'],
+		['https://proxy.test/v1', 'openai/gpt-5.1-mini', 'auto', 'max_completion_tokens'],
+		['https://proxy.test/v1', 'o3-mini', 'auto', 'max_completion_tokens'],
+		['https://proxy.test/v1', 'gpt-4o-mini', 'auto', 'max_tokens'],
+		['https://proxy.test/v1', 'other/gpt-6-luna', 'auto', 'max_tokens'],
+		['https://', 'custom-model', 'auto', 'max_tokens'],
+		['https://api.openai.com.proxy.test/v1', 'custom-model', 'auto', 'max_tokens'],
+		['https://proxy.test/v1', 'custom-model', 'max_completion_tokens', 'max_completion_tokens'],
+		['https://proxy.test/v1', 'gpt-6-luna', 'max_tokens', 'max_tokens'],
+	] as const)('selects one token limit for %s, %s (%s)', async (baseUrl, modelId, tokenLimitParameter, expected) => {
+		const transport = new FakeTransport(bodyResponse(200, completionBody()));
+		const adapter = new OpenAICompatibleAdapter({
+			baseUrl, apiKey: '', modelId, tokenLimitParameter, transport, maxOutputTokens: 256,
+		});
+		await adapter.complete(makeRequest({ maxOutputTokens: 8 }));
+		expect(transport.requests).toHaveLength(1);
+		const body = transport.requests[0]?.body;
+		expect(body).toHaveProperty(expected, 8);
+		expect(body).not.toHaveProperty(expected === 'max_tokens' ? 'max_completion_tokens' : 'max_tokens');
+	});
+
 	it('trims a trailing slash from the base URL', async () => {
 		const transport = new FakeTransport(bodyResponse(200, completionBody()));
 		const adapter = new OpenAICompatibleAdapter({
