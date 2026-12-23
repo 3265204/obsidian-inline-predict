@@ -8,6 +8,7 @@ import { LruPredictionCache } from '../../src/scheduler/prediction-cache';
 describe('运行配置更新', () => {
 	it.each([
 		{ provider: { reasoningEffort: 'none' } },
+		{ provider: { tokenLimitParameter: 'max_completion_tokens' } },
 		{ provider: { modelId: 'another-model' } },
 		{ completion: { filterOffTopic: false } },
 		{ completion: { verifyOffTopicWithModel: false } },

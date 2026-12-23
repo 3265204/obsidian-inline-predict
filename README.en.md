@@ -19,6 +19,10 @@ Under **Settings → Inline Predict → Model**, set an OpenAI-compatible base U
 Keyless local servers still need a placeholder key, such as `local`. Use **Test connection** to
 send a fixed short request with no note content. Reasoning effort is optional and provider-specific.
 
+**Output token limit parameter** defaults to **Auto**. It uses `max_completion_tokens` for the
+OpenAI API, GPT-5 and later, and o-series models. Other requests use `max_tokens`. For a gateway
+or model alias, you can select the parameter your provider expects.
+
 ## Behavior
 
 - Fill-in-the-middle prompting uses bounded text before and after the cursor.

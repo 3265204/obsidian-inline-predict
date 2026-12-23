@@ -18,6 +18,7 @@ import {
 	type TokenUsage,
 } from '../core/types';
 import { sanitizeControlCharacters } from '../core/text';
+import type { TokenLimitParameter } from '../settings/schema';
 import { heuristicTokenCounter } from '../tokens/estimator';
 import { createObsidianHttpTransport, type HttpResponse, type HttpTransport } from './transport';
 
@@ -28,6 +29,7 @@ export interface OpenAICompatibleOptions {
 	contextWindow?: number;
 	temperature?: number;
 	maxOutputTokens?: number;
+	tokenLimitParameter?: 'auto' | TokenLimitParameter;
 	timeoutMs?: number;
 	transport?: HttpTransport;
 	/** Omitted from the request body when empty/undefined. */
@@ -196,6 +198,24 @@ function normalizeTransportError(error: unknown, signal: AbortSignal): ModelErro
 /* Adapter                                                             */
 /* ------------------------------------------------------------------ */
 
+function resolveTokenLimitParameter(options: OpenAICompatibleOptions): TokenLimitParameter {
+	const { baseUrl, modelId, tokenLimitParameter } = options;
+	if (tokenLimitParameter && tokenLimitParameter !== 'auto') return tokenLimitParameter;
+
+	try {
+		if (new URL(baseUrl).hostname === 'api.openai.com') return 'max_completion_tokens';
+	} catch {
+		// 设置页会在地址尚未输入完整时重建适配器。
+	}
+
+	// 代理可能保留原始模型名或加上 openai/ 前缀。未知模型沿用兼容接口的旧参数。
+	const model = modelId.trim().toLowerCase().replace(/^openai\//, '');
+	const gpt = /^gpt-(\d+)(?:[.-]|$)/.exec(model);
+	if (gpt && Number(gpt[1]) >= 5) return 'max_completion_tokens';
+	if (/^o\d+(?:-|$)/.test(model)) return 'max_completion_tokens';
+	return 'max_tokens';
+}
+
 export class OpenAICompatibleAdapter implements ModelAdapter {
 	readonly id = 'openai-chat';
 	readonly modelId: string;
@@ -207,6 +227,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
 	private readonly transport: HttpTransport;
 	private readonly temperature: number;
 	private readonly maxOutputTokens: number;
+	private readonly tokenLimitParameter: TokenLimitParameter;
 	private readonly timeoutMs: number;
 	private readonly reasoningEffort: string;
 
@@ -217,6 +238,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
 		this.transport = options.transport ?? createObsidianHttpTransport();
 		this.temperature = options.temperature ?? DEFAULT_TEMPERATURE;
 		this.maxOutputTokens = options.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+		this.tokenLimitParameter = resolveTokenLimitParameter(options);
 		this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 		this.contextWindow = options.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
 		this.reasoningEffort = (options.reasoningEffort ?? '').trim();
@@ -249,7 +271,7 @@ export class OpenAICompatibleAdapter implements ModelAdapter {
 				role: message.role,
 				content: message.content,
 			})),
-			max_tokens: maxOutputTokens,
+			[this.tokenLimitParameter]: maxOutputTokens,
 			temperature,
 			stream: false,
 		};

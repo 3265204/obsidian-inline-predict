@@ -87,6 +87,10 @@ export const zhCn: Record<keyof typeof en, string> = {
 	'settings.model.maxOutputTokens.name': '最大输出 Token',
 	'settings.model.maxOutputTokens.desc':
 		'用于处理截断的安全限制。达到该上限会被视为降级结果，而不是正常结束。',
+	'settings.model.tokenLimitParameter.name': '输出上限参数',
+	'settings.model.tokenLimitParameter.desc':
+		'自动模式对 OpenAI 官方接口、GPT-5 及后续版本和 o 系列使用 max_completion_tokens，其他情况使用 max_tokens。',
+	'settings.model.tokenLimitParameter.auto': '自动',
 	'settings.model.timeout.name': '请求超时（毫秒）',
 	'settings.model.timeout.desc': '预测耗时过长时中止请求并退避。',
 	'settings.model.contextWindow.name': '上下文窗口（Token）',

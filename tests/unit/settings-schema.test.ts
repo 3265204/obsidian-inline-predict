@@ -50,6 +50,17 @@ describe('normalizeSettings defaults', () => {
 		expect(settings.provider.modelId).toBe('my-model');
 	});
 
+	it.each([
+		[undefined, 'auto'],
+		['model', 'auto'],
+		['auto', 'auto'],
+		['max_tokens', 'max_tokens'],
+		['max_completion_tokens', 'max_completion_tokens'],
+	])('normalizes the token limit parameter %s to %s', (tokenLimitParameter, expected) => {
+		const settings = normalizeSettings({ provider: { tokenLimitParameter } });
+		expect(settings.provider.tokenLimitParameter).toBe(expected);
+	});
+
 	it('trims configured URLs and model ids', () => {
 		const settings = normalizeSettings({
 			provider: { baseUrl: '  https://example.test/v1  ', modelId: '  model-x  ' },

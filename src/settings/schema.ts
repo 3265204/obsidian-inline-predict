@@ -9,6 +9,9 @@
 
 export const SETTINGS_SCHEMA_VERSION = 1;
 
+export const TOKEN_LIMIT_PARAMETERS = ['max_tokens', 'max_completion_tokens'] as const;
+export type TokenLimitParameter = (typeof TOKEN_LIMIT_PARAMETERS)[number];
+
 export interface ModelProviderSettings {
 	/** OpenAI-compatible base URL, without a trailing slash. */
 	baseUrl: string;
@@ -17,6 +20,7 @@ export interface ModelProviderSettings {
 	temperature: number;
 	/** Hard safety cap for output tokens. Not a target length. */
 	maxOutputTokens: number;
+	tokenLimitParameter: 'auto' | TokenLimitParameter;
 	timeoutMs: number;
 	/** 0 = use the adapter's declared context window. */
 	contextWindow: number;
@@ -114,6 +118,7 @@ export const DEFAULT_SETTINGS: PredictiveSettings = {
 		modelId: 'gpt-4o-mini',
 		temperature: 0.2,
 		maxOutputTokens: 256,
+		tokenLimitParameter: 'auto',
 		timeoutMs: 8000,
 		contextWindow: 0,
 		reasoningEffort: '',
@@ -162,6 +167,10 @@ function obj(value: unknown): Record<string, unknown> {
 	return isRecord(value) ? value : {};
 }
 
+export function normalizeTokenLimitParameter(value: unknown): 'auto' | TokenLimitParameter {
+	return TOKEN_LIMIT_PARAMETERS.find((param) => param === value) ?? DEFAULT_SETTINGS.provider.tokenLimitParameter;
+}
+
 /**
  * Coerce persisted/untrusted data into a valid settings object. Unknown keys are dropped,
  * out-of-range numbers are clamped, and missing values fall back to defaults. Never throws.
@@ -202,6 +211,7 @@ export function normalizeSettings(raw: unknown): PredictiveSettings {
 			modelId: str(provider.modelId, d.provider.modelId).trim(),
 			temperature: num(provider.temperature, d.provider.temperature, 0, 2),
 			maxOutputTokens: num(provider.maxOutputTokens, d.provider.maxOutputTokens, 16, 8192),
+			tokenLimitParameter: normalizeTokenLimitParameter(provider.tokenLimitParameter),
 			timeoutMs: num(provider.timeoutMs, d.provider.timeoutMs, 500, 120000),
 			contextWindow: num(provider.contextWindow, d.provider.contextWindow, 0, 2_000_000),
 			reasoningEffort: str(provider.reasoningEffort, d.provider.reasoningEffort).trim(),

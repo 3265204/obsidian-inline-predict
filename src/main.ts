@@ -162,6 +162,14 @@ export default class PredictivePlugin extends Plugin {
 		return isCompletionConfigured(this.settings) && this.settings.provider.apiKey.trim().length > 0;
 	}
 
+	private createModelAdapter(): OpenAICompatibleAdapter {
+		const { provider } = this.settings;
+		return new OpenAICompatibleAdapter({
+			...provider,
+			contextWindow: provider.contextWindow > 0 ? provider.contextWindow : undefined,
+		});
+	}
+
 	private rebuildPredictionStack(): void {
 		if (!this.isProviderReady()) {
 			this.adapter = null;
@@ -170,16 +178,7 @@ export default class PredictivePlugin extends Plugin {
 			return;
 		}
 		const { provider, completion, advanced } = this.settings;
-		const adapter = new OpenAICompatibleAdapter({
-			baseUrl: provider.baseUrl,
-			apiKey: provider.apiKey,
-			modelId: provider.modelId,
-			contextWindow: provider.contextWindow > 0 ? provider.contextWindow : undefined,
-			temperature: provider.temperature,
-			maxOutputTokens: provider.maxOutputTokens,
-			timeoutMs: provider.timeoutMs,
-			reasoningEffort: provider.reasoningEffort,
-		});
+		const adapter = this.createModelAdapter();
 		const runner = new PredictionEngine({
 			adapter,
 			maxSuggestionChars: completion.maxSuggestionChars,
@@ -287,17 +286,7 @@ export default class PredictivePlugin extends Plugin {
 		if (provider.baseUrl.trim().length === 0 || provider.modelId.trim().length === 0) {
 			return { ok: false, message: t('notice.modelNotConfigured') };
 		}
-		const adapter = new OpenAICompatibleAdapter({
-			baseUrl: provider.baseUrl,
-			apiKey: provider.apiKey,
-			modelId: provider.modelId,
-			contextWindow: provider.contextWindow > 0 ? provider.contextWindow : undefined,
-			temperature: provider.temperature,
-			maxOutputTokens: provider.maxOutputTokens,
-			timeoutMs: provider.timeoutMs,
-			reasoningEffort: provider.reasoningEffort,
-		});
-		const result = await testModelConnection(adapter, {
+		const result = await testModelConnection(this.createModelAdapter(), {
 			timeoutMs: Math.min(provider.timeoutMs, 10_000),
 		});
 		if (result.ok) return { ok: true, message: `${result.latencyMs} ms` };
